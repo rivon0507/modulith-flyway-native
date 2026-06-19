@@ -1,0 +1,55 @@
+name: Reproduce Spring Modulith Native Flyway Bug
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  reproduce-bug:
+    name: Build Native Image & Verify Migration Scoping
+    runs-on: ubuntu-latest
+    timeout-minutes: 20  # Safety net to kill the job if compilation hangs or hits unforeseen blocks
+
+    steps:
+      - name: Check out Repository
+        uses: actions/checkout@v4
+
+      - name: Set up Oracle GraalVM 25.0.3 (Java 25)
+        uses: graalvm/setup-graalvm@v1
+        with:
+          java-version: '25.0.3'
+          distribution: 'graalvm'  # Explicitly selects Oracle GraalVM
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          cache: 'gradle'
+
+      - name: Verify GraalVM Installation
+        run: |
+          java -version
+          native-image --version
+
+      - name: Build Native Binary
+        run: ./gradlew nativeCompile --no-daemon
+
+      - name: Execute Native Binary (Expect Failure)
+        run: |
+          echo "Executing native application to verify the migration routing error..."
+          
+          # 'timeout 30s' ensures that if the app boots perfectly, it won't run forever.
+          # If the app runs for 30s successfully, the 'timeout' command exits with code 124.
+          # If the app crashes instantly due to the bug, it exits with the app's internal failure code.
+          timeout 30s ./build/native/nativeCompile/reproduction-app
+          EXIT_CODE=$?
+          
+          if [ $EXIT_CODE -eq 124 ]; then
+            echo "CRITICAL ERROR: The native image started successfully and ran for 30s! The bug did not reproduce."
+            exit 1
+          elif [ $EXIT_CODE -eq 0 ]; then
+            echo "CRITICAL ERROR: The application exited normally with code 0. The bug did not reproduce."
+            exit 1
+          else
+            echo "SUCCESS: The native binary crashed as expected (Exit Code: $EXIT_CODE) due to the Modulith/Flyway path mismatch."
+            exit 0
+          fi

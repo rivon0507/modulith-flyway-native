@@ -1,0 +1,6 @@
+spring:
+  application:
+    name: modulith-flyway-native
+  modulith:
+    runtime:
+      flyway-enabled: true
