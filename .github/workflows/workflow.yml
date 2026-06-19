@@ -40,7 +40,7 @@ jobs:
           # 'timeout 30s' ensures that if the app boots perfectly, it won't run forever.
           # If the app runs for 30s successfully, the 'timeout' command exits with code 124.
           # If the app crashes instantly due to the bug, it exits with the app's internal failure code.
-          timeout 30s ./build/native/nativeCompile/reproduction-app
+          timeout 30s ./build/native/nativeCompile/modulith-flyway-native
           EXIT_CODE=$?
           
           if [ $EXIT_CODE -eq 124 ]; then

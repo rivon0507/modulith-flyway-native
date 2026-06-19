@@ -50,7 +50,7 @@ resource path within the native image execution context.
 
 ## Project Structure
 
-* `src/main/java/com/example/reproduction/`: Minimal Spring Boot application layout.
+* `src/main/java/io/github/rivon0507/modulithflywaynative`: Minimal Spring Boot application layout.
 * `src/main/resources/db/migration/order/V1__init_orders.sql`: Module-scoped migration file which becomes
   unreachable/misrouted natively.
 
